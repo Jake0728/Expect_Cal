@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>계약전력 예상 계산기</title>
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f2f2f7;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+    Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+}
+
+h1 {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+label {
+  font-size: 15px;
+  margin-top: 14px;
+  display: block;
+  font-weight: 600;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 12px;
+  background: #007aff;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #0063cc;
+}
+
+.result-box {
+  margin-top: 25px;
+  padding: 18px;
+  background: #f6f7fb;
+  border-radius: 14px;
+  border: 1px solid #e0e0e0;
+  font-size: 16px;
+  line-height: 1.5;
+  display: none;
+}
+
+.save-success {
+  margin-top: 12px;
+  color: green;
+  font-weight: 600;
+  display: none;
+}
+.save-error {
+  margin-top: 12px;
+  color: red;
+  font-weight: 600;
+  display: none;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>계약전력 예상 계산기</h1>
+
+  <label>월 평균 전기사용량 (kWh)</label>
+  <input type="number" id="usage" placeholder="예: 350" />
+
+  <label>최대수요전력 (kW)</label>
+  <input type="number" id="maxDemand" placeholder="예: 12" />
+
+  <label>부하율 (%)</label>
+  <input type="number" id="loadFactor" placeholder="예: 55" />
+
+  <button onclick="calculate()">계산하기</button>
+
+  <div id="result" class="result-box"></div>
+
+  <button id="saveBtn" onclick="saveResult()" style="display:none; background:#34c759;">
+    결과 저장하기
+  </button>
+
+  <div id="saveSuccess" class="save-success">✔ 저장되었습니다!</div>
+  <div id="saveError" class="save-error">✖ 저장 실패. 다시 시도하세요.</div>
+</div>
+
+<script>
+const WEB_APP_URL =
+  "https://script.google.com/macros/s/AKfycbx8sXfoBzoiRUNqf1w4jxaUdpRi9Q0wqjw_6oEJ0RK5V0EkR1-Kc2gd04ECMCG0Y02D4g/exec";
+
+function calculate() {
+  const usage = Number(document.getElementById("usage").value);
+  const maxDemand = Number(document.getElementById("maxDemand").value);
+  const loadFactor = Number(document.getElementById("loadFactor").value);
+
+  if (!usage || !maxDemand || !loadFactor) {
+    alert("모든 값을 입력하세요.");
+    return;
+  }
+
+  const expectedContract =
+    Math.ceil((usage / (30 * 24 * (loadFactor / 100))) * 10) / 10;
+
+  const resultText = `
+    📌 <b>계산 결과</b><br><br>
+    ● 월 평균 사용량: <b>${usage} kWh</b><br>
+    ● 최대수요전력: <b>${maxDemand} kW</b><br>
+    ● 부하율: <b>${loadFactor}%</b><br><br>
+
+    👉 <b>예상 계약전력: ${expectedContract} kW</b>
+  `;
+
+  document.getElementById("result").innerHTML = resultText;
+  document.getElementById("result").style.display = "block";
+  document.getElementById("saveBtn").style.display = "block";
+}
+
+function saveResult() {
+  const usage = Number(document.getElementById("usage").value);
+  const maxDemand = Number(document.getElementById("maxDemand").value);
+  const loadFactor = Number(document.getElementById("loadFactor").value);
+
+  const data = {
+    usage,
+    maxDemand,
+    loadFactor,
+    timestamp: new Date().toISOString(),
+  };
+
+  fetch(WEB_APP_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  })
+    .then(() => {
+      document.getElementById("saveSuccess").style.display = "block";
+      document.getElementById("saveError").style.display = "none";
+    })
+    .catch(() => {
+      document.getElementById("saveError").style.display = "block";
+      document.getElementById("saveSuccess").style.display = "none";
+    });
+}
+</script>
+</body>
+</html>
